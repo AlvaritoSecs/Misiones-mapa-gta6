@@ -133,6 +133,7 @@ button:disabled{opacity:.45;cursor:default}
   <div class="qa">
     <form id="qaf" autocomplete="off"><input id="qa" enterkeyhint="done" autocapitalize="sentences" placeholder="Ej: dentista jueves 16:00" aria-label="Anotar rápido"><button class="pri" aria-label="Anotar">+</button></form>
     <div id="qp" hidden></div>
+    <div id="maphelp">¿Viste el lugar en Google Maps? Toca Compartir → Copiar y pégalo aquí.</div>
   </div>
   <nav class="seg"><button data-tab="ag" aria-pressed="true">Agenda</button><button data-tab="cal" aria-pressed="false">Calendario</button><button data-tab="map" class="mobonly" aria-pressed="false">Mapa</button></nav>
   <div id="ag" class="scroll">
@@ -184,6 +185,9 @@ button:disabled{opacity:.45;cursor:default}
 #gps:not([hidden])~#pickbar~#msf{display:none}
 .msr{display:flex;align-items:center;gap:8px;padding-left:10px}
 .msr svg{width:20px;height:20px;flex:none;color:var(--mut)}
+.pbtn{min-height:36px;font-size:13px;padding:0 10px;white-space:nowrap;background:var(--row)}
+#maphelp{margin-top:8px;font-size:13px;color:var(--mut)}
+#maphelp b{color:var(--ink)}
 #ms{flex:1;font-size:16px;background:transparent;border:0;color:var(--ink);min-height:44px;padding:0 6px;-webkit-appearance:none;appearance:none;outline:none}
 .sug{max-height:min(320px,50vh);overflow-y:auto;margin:0}
 .sug:empty{display:none}
@@ -211,7 +215,7 @@ button:disabled{opacity:.45;cursor:default}
     <button id="layB" aria-label="Cambiar capa del mapa" title="Capa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/></svg></button>
   </div>
   <div id="pickbar" class="ov" hidden><span>Toca el mapa para marcar el lugar</span><button id="pickx">Cancelar</button></div>
-  <form id="msf" class="ov" autocomplete="off" role="search"><div class="msr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="ms" type="search" enterkeyhint="search" placeholder="Buscar dirección o lugar" aria-label="Buscar dirección o lugar en el mapa"></div><ul id="msl" class="res sug"></ul></form>
+  <form id="msf" class="ov" autocomplete="off" role="search"><div class="msr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="ms" type="search" enterkeyhint="search" placeholder="Buscar dirección o lugar" aria-label="Buscar dirección o lugar en el mapa"><button type="button" id="msPaste" class="pbtn" title="Pegar un lugar copiado de Google Maps, Apple Maps o Waze" aria-label="Pegar un lugar copiado de Maps">Pegar</button></div><ul id="msl" class="res sug"></ul></form>
 </div>
 </div>
 
@@ -291,7 +295,7 @@ details[open]{padding-bottom:4px}
   <label>Qué es<input id="fTitle" maxlength="60" autocomplete="off" autocapitalize="sentences" placeholder="Ej: Dentista"></label>
   <div class="row"><label>Día<input id="fDate" type="date"></label><label>Hora<input id="fTime" type="time"></label></div>
   <label>Lugar<input id="fPlace" maxlength="60" autocomplete="off" placeholder="Ej: Clínica Dental Providencia"></label>
-  <div class="loc"><span id="fLoc">Sin ubicación en el mapa</span><div><button type="button" id="fFind">Buscar</button><button type="button" id="fPick">Elegir en el mapa</button><button type="button" id="fClr">Quitar</button></div></div>
+  <div class="loc"><span id="fLoc">Sin ubicación en el mapa</span><div><button type="button" id="fFind">Buscar</button><button type="button" id="fPaste">Pegar de Maps</button><button type="button" id="fPick">Elegir en el mapa</button><button type="button" id="fClr">Quitar</button></div></div>
   <ul id="fRes" class="res"></ul>
   <label>Aviso<select id="fRem"><option value="0">Sin aviso</option><option value="10">10 min antes</option><option value="30">30 min antes</option><option value="60">1 hora antes</option><option value="120">2 horas antes</option><option value="1440">1 día antes</option></select></label>
   <details id="fMore"><summary>Más opciones</summary>
@@ -1032,6 +1036,71 @@ const sugHtml=(a,attr,more)=>a.map((p,i)=>`<li><button type="button" ${attr}="${
     map.flyTo([p.lat,p.lng],18,{duration:.7});placeCard(L.latLng(p.lat,p.lng),p.name,p.sub);
   });
   $('#ms').addEventListener('search',()=>{if(!$('#ms').value)$('#msl').innerHTML=''});
+}
+/* ================= lugares compartidos desde Maps ================= */
+const numRe='(-?\\d{1,3}\\.\\d+)',numStrict='(-?\\d{1,3}\\.\\d{3,})';
+function parseMapsShare(text){
+  text=String(text||'').trim();if(!text)return null;
+  const urls=text.match(/https?:\/\/[^\s<>"]+/g)||[];
+  let lat=null,lng=null,name='',address='',isMaps=false;
+  const setLL=(a,b)=>{a=+a;b=+b;if(Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a)<=90&&Math.abs(b)<=180&&(a||b)){lat=a;lng=b}};
+  for(const raw of urls){
+    let u;try{u=new URL(raw)}catch(e){continue}
+    const h=u.hostname,q=u.searchParams,dec=s=>{try{return decodeURIComponent(String(s).replace(/\+/g,' '))}catch(e){return String(s)}};
+    if(/maps\.apple|apple\.com$|maps\.apple\.com/.test(h)||h==='maps.apple'){isMaps=true;
+      const ll=q.get('ll')||q.get('coordinate')||q.get('sll')||q.get('daddr')||'';const m=ll.match(new RegExp(numRe+'\\s*,\\s*'+numRe));if(m)setLL(m[1],m[2]);
+      name=name||q.get('name')||q.get('q')||'';address=address||q.get('address')||'';}
+    else if(/google\.|goo\.gl|g\.co/.test(h)){isMaps=true;
+      const full=dec(u.href);let m;
+      if((m=full.match(new RegExp('!3d'+numRe+'!4d'+numRe))))setLL(m[1],m[2]);
+      else if((m=full.match(new RegExp('@'+numRe+','+numRe))))setLL(m[1],m[2]);
+      else for(const k of['q','query','ll','destination','center','daddr']){const v=q.get(k);if(v&&(m=v.match(new RegExp('^\\s*'+numRe+'\\s*,\\s*'+numRe))))setLL(m[1],m[2])}
+      if((m=u.pathname.match(/\/place\/([^/@]+)/)))name=name||dec(m[1]);
+      const qq=q.get('q')||q.get('query');if(qq&&lat==null&&!/^-?\d/.test(qq))address=address||dec(qq);}
+    else if(/waze\.com/.test(h)){isMaps=true;const v=q.get('ll')||(q.get('to')||'').replace(/^ll\./,'');const m=v.match(new RegExp(numRe+'\\s*,\\s*'+numRe));if(m)setLL(m[1],m[2]);name=name||q.get('q')||''}
+  }
+  const lines=text.replace(/https?:\/\/[^\s<>"]+/g,'\n').split(/\n+/).map(l=>l.trim().replace(/^["“]|["”]$/g,'')).filter(l=>l&&!/^(mira|echa un vistazo|check out|ubicación|location)\b.*:$/i.test(l));
+  if(lines.length){if(!name)name=lines[0];if(!address&&lines.length>1)address=lines.slice(1).join(', ')}
+  if(lat==null){const m=text.match(new RegExp('(?:^|[^\\d.])'+numStrict+'\\s*,\\s*'+numStrict));if(m)setLL(m[1],m[2])}
+  if(!isMaps&&lat==null)return null;
+  name=String(name).replace(/\s+/g,' ').slice(0,60);address=String(address).replace(/\s+/g,' ').slice(0,120);
+  return{lat,lng,name,address};
+}
+async function resolveShare(info){
+  if(info.lat!=null)return{...info,found:true};
+  const q=[info.name,info.address].filter(Boolean).join(', ');
+  if(!q)return null;
+  const a=await findPlaces(q,true);
+  if(!a.length&&info.address){const b=await findPlaces(info.address,true);if(b.length)return{...info,lat:b[0].lat,lng:b[0].lng,found:true}}
+  return a.length?{...info,lat:a[0].lat,lng:a[0].lng,address:info.address||a[0].sub,found:true}:{...info,found:false};
+}
+async function readClip(){
+  try{if(navigator.clipboard&&navigator.clipboard.readText)return await navigator.clipboard.readText()}catch(e){}
+  return null;
+}
+async function useShared(text,where){
+  const info=parseMapsShare(text);
+  if(!info){msg('Eso no parece un lugar de Maps. En Maps toca Compartir → Copiar.');return false}
+  msg('Buscando el lugar…');
+  const r=await resolveShare(info);
+  if(!r||!r.found){msg('No pude ubicar ese lugar. Prueba copiando la dirección.');return false}
+  $('#msg').hidden=true;
+  if(where==='form'&&editing){editing.lat=+(+r.lat).toFixed(6);editing.lng=+(+r.lng).toFixed(6);editing.locGuess=[r.name,r.address].filter(Boolean).join(', ').slice(0,90);if(!$('#fPlace').value.trim()&&r.name)$('#fPlace').value=r.name;$('#fRes').innerHTML='';fillLoc();return true}
+  if(where==='map'){if(innerWidth<800&&tab!=='map')setTab('map',true);map.flyTo([r.lat,r.lng],17,{duration:.7});placeCard(L.latLng(r.lat,r.lng),r.name||'Lugar de Maps',r.address);$('#ms').value='';$('#msl').innerHTML='';return true}
+  openForm(null,{place:r.name||'',lat:+(+r.lat).toFixed(6),lng:+(+r.lng).toFixed(6),locGuess:[r.name,r.address].filter(Boolean).join(', ').slice(0,90)});
+  return true;
+}
+$('#msPaste').onclick=async()=>{const t=await readClip();if(t==null){msg('Mantén presionado en la barra de búsqueda y elige "Pegar".');$('#ms').focus();return}useShared(t,'map')};
+$('#fPaste').onclick=async()=>{const t=await readClip();if(t==null){msg('Mantén presionado en el campo Lugar y elige "Pegar".');$('#fPlace').focus();return}useShared(t,'form')};
+const onPaste=where=>e=>{const t=(e.clipboardData||window.clipboardData)?.getData('text')||'';if(parseMapsShare(t)&&/https?:\/\//.test(t)){e.preventDefault();if(where==='quick'){$('#qa').value='';$('#qp').hidden=true}useShared(t,where)}};
+$('#qa').addEventListener('paste',onPaste('quick'));
+$('#ms').addEventListener('paste',onPaste('map'));
+$('#fPlace').addEventListener('paste',onPaste('form'));
+/* abrir con ?lugar=…&lat=…&lng=… o ?texto=… (atajos) */
+{
+  const q=new URLSearchParams(location.search);
+  if(q.get('texto'))setTimeout(()=>useShared(q.get('texto'),'quick'),400);
+  else if(q.get('lat')&&q.get('lng'))setTimeout(()=>openForm(null,{title:q.get('titulo')||'',place:q.get('lugar')||'',lat:+q.get('lat'),lng:+q.get('lng')}),400);
 }
 let fSug=[];
 const showFormSug=a=>{fSug=a;$('#fRes').innerHTML=a.length?sugHtml(a,'data-s'):''};
