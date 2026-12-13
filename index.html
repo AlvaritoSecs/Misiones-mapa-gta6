@@ -127,7 +127,8 @@ button:disabled{opacity:.45;cursor:default}
 .leaflet-container{font:inherit}
 .leaflet-control-attribution{font-size:11px;background:rgba(0,0,0,.55)!important;color:#ccc}
 .leaflet-control-attribution a{color:#eee}
-.tint-sunset{filter:sepia(.5) hue-rotate(275deg) saturate(1.9) brightness(1.08)}
+.tint-night{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.7)}
+.tint-sunset{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) sepia(.45) hue-rotate(275deg) saturate(1.8)}
 .blip{background:none;border:0}
 .bl{display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
 .bl::after{content:"";width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #0b0b0b}
@@ -149,7 +150,7 @@ button:disabled{opacity:.45;cursor:default}
 .side-b{position:absolute;z-index:500;top:12px;right:12px;display:grid;gap:8px}
 .side-b button{background:var(--pan);width:48px;height:48px;padding:0;border-radius:12px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .side-b svg{width:24px;height:24px}
-#pickbar{top:12px;left:12px;right:12px;max-width:460px;padding:6px 6px 6px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--pk);color:#14070e;font-weight:600;backdrop-filter:none}
+#pickbar{top:12px;left:12px;right:72px;max-width:460px;padding:6px 6px 6px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--pk);color:#14070e;font-weight:600;backdrop-filter:none}
 #pickbar button{background:#14070e;color:var(--ink)}
 .picking #map{cursor:crosshair}
 @media(max-width:799px){.leaflet-control-zoom{display:none}#gps{left:8px;right:68px}}
@@ -521,13 +522,22 @@ function markCal(e,where){e.cal=where;e.updated=Date.now();save()}
 /* ================= mapa ================= */
 const map=L.map('map',{zoomControl:false,attributionControl:true}).setView(SCL,13);
 L.control.zoom({position:'bottomright'}).addTo(map);
-const CARTO='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
-const cTile=(st,cls)=>L.tileLayer(`https://{s}.basemaps.cartocdn.com/${st}/{z}/{x}/{y}{r}.png`,{attribution:CARTO,subdomains:'abcd',maxZoom:20,className:cls||''});
+const OSM='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const ESRI='Mapa &copy; Esri';
+const SRC={
+  osm:{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',att:OSM,max:19},
+  esri:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',att:ESRI,max:19}
+};
+function streets(cls,src){
+  const S=SRC[src||'osm'],t=L.tileLayer(S.url,{attribution:S.att,maxZoom:S.max,className:cls||''});
+  if(!src||src==='osm'){let bad=0,ok=0;t.on('tileload',()=>ok++);t.on('tileerror',()=>{bad++;if(bad>=6&&ok<2&&base===t){const n=streets(cls,'esri');map.removeLayer(t);base=n.addTo(map);if(base.bringToBack)base.bringToBack()}})}
+  return t;
+}
 const LAYERS={
   auto:{n:'Auto (según la hora)'},
-  dia:{n:'Día',mk:()=>cTile('rastertiles/voyager')},
-  tarde:{n:'Atardecer',mk:()=>cTile('dark_all','tint-sunset')},
-  noche:{n:'Noche',mk:()=>cTile('dark_all')},
+  dia:{n:'Día',mk:()=>streets('')},
+  tarde:{n:'Atardecer',mk:()=>streets('tint-sunset')},
+  noche:{n:'Noche',mk:()=>streets('tint-night')},
   sat:{n:'Satélite',mk:()=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Imágenes &copy; Esri',maxZoom:19})},
   gmap:{n:'Google mapa',g:'roadmap'},
   gnight:{n:'Google noche',g:'roadmap',dark:true},

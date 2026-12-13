@@ -9,4 +9,4 @@ Agenda personal donde cada evento aparece como una misión estilo videojuego, co
 
 Abrir en: https://alvaritosecs.github.io/Misiones-mapa-gta6/
 
-Los eventos se guardan solo en el navegador de cada equipo. Mapas © OpenStreetMap y CARTO, rutas de OSRM.
+Los eventos se guardan solo en el navegador de cada equipo. Mapas © OpenStreetMap y Esri, rutas de OSRM.
