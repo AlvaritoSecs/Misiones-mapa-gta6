@@ -995,6 +995,15 @@ $('#instX').onclick=()=>{cfg.hideInst=true;saveCfg();$('#inst').hidden=true};
 if(navigator.storage&&navigator.storage.persist){navigator.storage.persisted().then(p=>{if(!p)navigator.storage.persist()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const n2=ymd(new Date());if(n2!==today){today=n2;render()}renderClock();checkReminders();map.invalidateSize()}});
 
+/* ================= actualización automática ================= */
+{
+  const m=location.pathname.match(/^\/([^/]+)\/([^/]+)\/([0-9a-f]{40})\/index\.html$/i);
+  if(m&&location.hostname.endsWith('githack.com')){
+    fetch(`https://api.github.com/repos/${m[1]}/${m[2]}/commits/main`,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'})
+      .then(r=>r.ok?r.json():null).then(j=>{if(j&&/^[0-9a-f]{40}$/.test(j.sha)&&j.sha!==m[3].toLowerCase())location.replace(`/${m[1]}/${m[2]}/${j.sha}/index.html`)}).catch(()=>{});
+  }
+}
+
 /* ================= inicio ================= */
 renderClock();render();applyLayer();fitVisible();
 setInterval(()=>{const n2=ymd(new Date());if(n2!==today){today=n2;render()}renderClock();if(cfg.layer==='auto'&&curK!==autoK())applyLayer()},30000);
