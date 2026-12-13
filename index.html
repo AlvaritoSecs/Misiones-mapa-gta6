@@ -96,7 +96,17 @@ button:disabled{opacity:.45;cursor:default}
 .mi.done .ic{opacity:.45}
 .rp{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:0 6px;white-space:nowrap}
 .empty{color:var(--mut);background:var(--row);border-radius:10px;padding:14px;display:grid;gap:10px}
-.q{width:100%;margin:0 0 10px}
+.q{width:100%;margin:0}
+.tools{display:flex;gap:6px;margin:0 0 10px}
+.tools .q{flex:1}
+#selbar button{flex:1}
+#selbar .danger2{flex:1.4}
+.it.picked .fg{box-shadow:inset 0 0 0 2px var(--pk)}
+.selmode .ck i{border-radius:6px}
+.confirm{background:#2a1316;border:1px solid #6a2a30;border-radius:12px;padding:12px;margin-top:10px;display:grid;gap:10px;color:var(--ink);font-size:15px}
+.confirm div{display:flex;gap:8px}
+.confirm button{flex:1}
+.danger3{background:#d63a3a;color:#fff;font-weight:600}
 .foot{display:flex;gap:8px;padding:10px 16px calc(12px + var(--sab));border-top:1px solid var(--line)}
 .foot .pri{flex:1}
 .mhead{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}
@@ -126,7 +136,7 @@ button:disabled{opacity:.45;cursor:default}
   </div>
   <nav class="seg"><button data-tab="ag" aria-pressed="true">Agenda</button><button data-tab="cal" aria-pressed="false">Calendario</button><button data-tab="map" class="mobonly" aria-pressed="false">Mapa</button></nav>
   <div id="ag" class="scroll">
-    <input id="q" class="q" type="search" placeholder="Buscar" autocomplete="off" aria-label="Buscar eventos">
+    <div class="tools"><input id="q" class="q" type="search" placeholder="Buscar" autocomplete="off" aria-label="Buscar eventos"><button id="selB">Seleccionar</button></div>
     <div id="inst" hidden><svg viewBox="0 0 22 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 16V2M6 7l5-5 5 5"/><path d="M7 11H3v13h16V11h-4"/></svg><span>Instálala: toca <b>Compartir</b> y luego <b>Agregar a inicio</b>. Queda en pantalla completa y Safari no borra tus eventos.</span><button id="instX">Listo</button></div>
     <ul id="alist" class="list"></ul>
   </div>
@@ -137,7 +147,8 @@ button:disabled{opacity:.45;cursor:default}
     <div class="dh"><h2 id="dname"></h2><button id="addDay">+ Agregar</button></div>
     <ul id="dlist" class="list"></ul>
   </div>
-  <div class="foot"><button id="add" class="pri">+ Nuevo evento</button><button id="cfgB">Ajustes</button></div>
+  <div class="foot" id="foot"><button id="add" class="pri">+ Nuevo evento</button><button id="cfgB">Ajustes</button></div>
+  <div class="foot" id="selbar" hidden><button id="selAll">Todos</button><button id="selDel" class="danger2" disabled>Borrar</button><button id="selX">Cancelar</button></div>
 </aside>
 
 <style>
@@ -201,7 +212,7 @@ button:disabled{opacity:.45;cursor:default}
 .acts>*{flex:1 1 auto}
 @media(max-width:799px){#card{left:0;right:0;bottom:0;max-width:none;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + var(--sab))}}
 @media(max-width:799px){
-  dialog[open]{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;inset:0;border-radius:0;padding:calc(14px + var(--sat)) 16px 0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  dialog[open]{width:100%;max-width:100%;height:100%!important;max-height:100%;margin:0;inset:0;border-radius:0;padding:calc(14px + var(--sat)) 16px 0;overflow-y:auto;-webkit-overflow-scrolling:touch}
   dialog form{display:flex;flex-direction:column;min-height:100%}
   dialog .dacts:last-child{position:sticky;bottom:0;margin-top:auto;background:#141a26;padding:10px 0 calc(10px + var(--sab));border-top:1px solid var(--line)}
   #card::before{content:"";width:40px;height:5px;border-radius:3px;background:#3a4458;justify-self:center;margin:-4px 0 2px}
@@ -215,6 +226,8 @@ button:disabled{opacity:.45;cursor:default}
 #notif .hd{display:flex;gap:12px;align-items:center}
 #notif .tx{display:grid;flex:1}
 #notif small{color:var(--mut);font-size:13px}
+dialog:not([open]){display:none!important}
+dialog[open]{display:block;position:fixed;z-index:3000;inset:0;margin:auto;height:fit-content}
 dialog{background:#141a26;color:var(--ink);border:0;border-radius:16px;padding:20px;width:min(540px,calc(100% - 20px));max-height:calc(100% - 20px)}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog h2{font-size:28px;margin-bottom:14px}
@@ -291,7 +304,7 @@ details[open]{padding-bottom:4px}
     <label class="btn" style="margin:0;color:var(--ink);font-size:15px">Importar .ics<input type="file" id="impI" accept=".ics,text/calendar" hidden></label>
     <button type="button" id="expJ">Respaldo</button>
     <label class="btn" style="margin:0;color:var(--ink);font-size:15px">Restaurar<input type="file" id="impJ" accept="application/json,.json" hidden></label>
-  </div><div class="dacts" style="justify-content:flex-start;margin-top:8px"><button type="button" id="delEj" class="danger2">Borrar ejemplos</button><button type="button" id="delAll" class="danger2">Borrar todo</button></div></fieldset>
+  </div><div class="dacts" style="justify-content:flex-start;margin-top:8px"><button type="button" id="delEj" class="danger2">Borrar ejemplos</button><button type="button" id="delAll" class="danger2">Borrar todo</button></div><div id="delConf" class="confirm" hidden><span id="delConfT"></span><div><button type="button" id="delNo">Cancelar</button><button type="button" id="delYes" class="danger3">Sí, borrar todo</button></div></div></fieldset>
   <p class="hint">Los eventos se guardan en este equipo. En el iPhone, abre la app en Safari, toca Compartir y luego "Agregar a inicio": así queda como app y Safari no borra tus eventos. Usa Respaldo para pasarlos a otro equipo.</p>
   <div class="dacts"><button type="button" id="cfx">Cerrar</button><button type="submit" class="pri">Guardar</button></div>
 </form></dialog>
@@ -597,8 +610,9 @@ function renderMarkers(){
 }
 
 /* ================= agenda y calendario ================= */
-function item(o,showDay){
-  return `<li class="it" data-r="${esc(o.oid)}"><span class="bg">Borrar</span><div class="fg${o.oid===selId?' on':''}"><button class="mi${o.done?' done':''}" data-o="${esc(o.oid)}"><span class="hr">${esc(o.time||'—')}</span>${icon(o)}<span class="tx"><b>${esc(o.title)}</b>${(o.place||showDay)?`<small>${showDay?esc(when(o))+(o.place?' · ':''):''}${esc(o.place||'')}</small>`:''}</span>${o.rep?'<span class="rp">Se repite</span>':''}</button><button class="ck${o.done?' on':''}" data-ck="${esc(o.oid)}" aria-label="${o.done?'Desmarcar':'Marcar listo'}"><i>✓</i></button></div></li>`;
+function item(o,showDay,inSel){
+  const pk=inSel&&picked.has(o.oid),on=inSel?pk:o.done;
+  return `<li class="it${pk?' picked':''}" data-r="${esc(o.oid)}"><span class="bg">Borrar</span><div class="fg${o.oid===selId?' on':''}"><button class="mi${o.done?' done':''}" data-o="${esc(o.oid)}"><span class="hr">${esc(o.time||'—')}</span>${icon(o)}<span class="tx"><b>${esc(o.title)}</b>${(o.place||showDay)?`<small>${showDay?esc(when(o))+(o.place?' · ':''):''}${esc(o.place||'')}</small>`:''}</span>${o.rep?'<span class="rp">Se repite</span>':''}</button><button class="ck${on?' on':''}" data-ck="${esc(o.oid)}" aria-label="${inSel?(pk?'Quitar de la selección':'Seleccionar'):(o.done?'Desmarcar':'Marcar listo')}"><i>✓</i></button></div></li>`;
 }
 const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 function countdown(o){
@@ -607,11 +621,13 @@ function countdown(o){
   return dd<=0?'hoy':dd===1?'mañana':`en ${dd} días`;
 }
 function nextUp(list){const hm=nowHM();return list.find(o=>!o.done&&(o.date>today||!o.time||o.time>=hm))}
+let selMode=false;const picked=new Set();
 function renderAgenda(){
+  $('#alist').classList.toggle('selmode',selMode);
   const q=query.toLowerCase();
   if(q){
     const hits=sortO(Object.values(ev).filter(e=>[e.title,e.place,e.notes].some(v=>String(v||'').toLowerCase().includes(q))).map(e=>{if(!e.rep)return occ(e,e.date);const n=range(today,addD(today,400)).find(o=>o.eid===e.id);return n||occ(e,e.date)}));
-    $('#alist').innerHTML=hits.length?hits.map(o=>item(o,true)).join(''):'<li class="empty">Nada coincide con la búsqueda.</li>';return;
+    $('#alist').innerHTML=hits.length?hits.map(o=>item(o,true,selMode)).join(''):'<li class="empty">Nada coincide con la búsqueda.</li>';return;
   }
   const late=range(addD(today,-30),addD(today,-1)).filter(o=>!o.done&&!o.rep);
   const lim={daily:1,weekdays:1,weekly:13},up=range(today,addD(today,365)).filter(o=>!o.rep||!(o.rep in lim)||o.date<=addD(today,lim[o.rep]));
@@ -620,12 +636,12 @@ function renderAgenda(){
   }
   let h='';
   const nx=nextUp(up);
-  if(nx)h+=`<li><button class="nx" data-o="${esc(nx.oid)}">${icon(nx)}<span class="tx"><small>Lo próximo</small><b>${esc(nx.title)}</b><small>${esc(when(nx))}${nx.place?' · '+esc(nx.place):''}</small></span><span class="cd">${countdown(nx)}</span></button></li>`;
-  if(late.length){h+=`<li class="grp late"><b>Atrasados</b></li>`+late.map(o=>item(o,true)).join('')}
+  if(nx&&!selMode)h+=`<li><button class="nx" data-o="${esc(nx.oid)}">${icon(nx)}<span class="tx"><small>Lo próximo</small><b>${esc(nx.title)}</b><small>${esc(when(nx))}${nx.place?' · '+esc(nx.place):''}</small></span><span class="cd">${countdown(nx)}</span></button></li>`;
+  if(late.length){h+=`<li class="grp late"><b>Atrasados</b></li>`+late.map(o=>item(o,true,selMode)).join('')}
   let last='';
-  up.forEach(o=>{if(o.date!==last){last=o.date;const lab=o.date===today?'Hoy':o.date===addD(today,1)?'Mañana':'';h+=`<li class="grp"><b>${lab||dayName(o.date).replace(/^./,c=>c.toUpperCase())}</b>${lab?`<span>${dayName(o.date)}</span>`:''}</li>`}h+=item(o,false)});
+  up.forEach(o=>{if(o.date!==last){last=o.date;const lab=o.date===today?'Hoy':o.date===addD(today,1)?'Mañana':'';h+=`<li class="grp"><b>${lab||dayName(o.date).replace(/^./,c=>c.toUpperCase())}</b>${lab?`<span>${dayName(o.date)}</span>`:''}</li>`}h+=item(o,false,selMode)});
   if(!up.some(o=>o.date===today)){const i=h.indexOf('<li class="grp');h=i<0?h+'<li class="grp"><b>Hoy</b><span>Día libre</span></li>':h.slice(0,i)+'<li class="grp"><b>Hoy</b><span>Día libre</span></li>'+h.slice(i)}
-  if(!cfg.tipSeen)h+='<li class="tip">Toca el círculo para marcar algo listo, o desliza un evento a la izquierda para borrarlo.</li>';
+  if(!cfg.tipSeen&&!selMode)h+='<li class="tip">Toca el círculo para marcar algo listo, o desliza un evento a la izquierda para borrarlo.</li>';
   $('#alist').innerHTML=h;
 }
 function renderCal(){
@@ -659,7 +675,7 @@ function previewQuick(){
 $('#qa').addEventListener('input',previewQuick);
 $('#qaf').addEventListener('submit',e=>{
   e.preventDefault();const d=quickData();
-  if(!d){$('#qa').focus();return}
+  if(!d){$('#qa').blur();openForm(null);return}
   const id=newId();ev[id]={...d,id,created:Date.now(),updated:Date.now()};save();
   $('#qa').value='';$('#qp').hidden=true;
   const o=occ(ev[id],d.date);sel=d.date;cur=parse(sel);cur.setDate(1);
@@ -941,12 +957,12 @@ $('#fFind').onclick=async()=>{
 /* ================= ajustes y datos ================= */
 const cdlg=$('#cfg');
 $('#lays').innerHTML=Object.entries(LAYERS).map(([k,v])=>`<label><input type="radio" name="lay" value="${k}" id="ly-${k}"><span>${v.n}</span></label>`).join('');
-function openCfg(){$('#delEj').hidden=!Object.keys(ev).some(k=>k.startsWith('ej'));$('#delAll').hidden=!Object.keys(ev).length;$('#delAll').textContent='Borrar todo';($('#ly-'+cfg.layer)||$('#ly-auto')).checked=true;$('#gkey').value=cfg.gkey||'';$('#cSound').checked=cfg.sound;$('#cVoice').checked=cfg.voice;showD(cdlg)}
+function openCfg(){$('#delEj').hidden=!Object.keys(ev).some(k=>k.startsWith('ej'));$('#delAll').hidden=!Object.keys(ev).length;$('#delConf').hidden=true;($('#ly-'+cfg.layer)||$('#ly-auto')).checked=true;$('#gkey').value=cfg.gkey||'';$('#cSound').checked=cfg.sound;$('#cVoice').checked=cfg.voice;showD(cdlg)}
 $('#delEj').onclick=()=>{const bak={};for(const k in ev)if(k.startsWith('ej')){bak[k]=ev[k];delete ev[k]}save();render();closeD(cdlg);msg('Borré los ejemplos','Deshacer',()=>{Object.assign(ev,bak);save();render()})};
-let delArm=null;
-$('#delAll').onclick=()=>{
-  if(!delArm){$('#delAll').textContent='¿Seguro? Toca otra vez';delArm=setTimeout(()=>{delArm=null;$('#delAll').textContent='Borrar todo'},4000);return}
-  clearTimeout(delArm);delArm=null;const bak=JSON.parse(JSON.stringify(ev));ev={};save();clearDest();selId=null;$('#card').hidden=true;render();closeD(cdlg);
+$('#delAll').onclick=()=>{const n=Object.keys(ev).length;$('#delConfT').textContent=`¿Borrar ${n===1?'tu único evento':'tus '+n+' eventos'}? Podrás deshacerlo justo después.`;$('#delConf').hidden=false;$('#delConf').scrollIntoView({block:'nearest'})};
+$('#delNo').onclick=()=>{$('#delConf').hidden=true};
+$('#delYes').onclick=()=>{
+  const bak=JSON.parse(JSON.stringify(ev));ev={};save();clearDest();selId=null;$('#card').hidden=true;$('#delConf').hidden=true;closeD(cdlg);render();
   msg('Borré todos los eventos','Deshacer',()=>{ev=bak;save();render()});
 };
 $('#cfgB').onclick=openCfg;$('#layB').onclick=openCfg;$('#cfx').onclick=()=>closeD(cdlg);
@@ -1016,6 +1032,7 @@ $$('.seg button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{query=e.target.value.trim();renderAgenda()},150)});
 function listClick(e){
   if(Date.now()-swallow<450)return;
+  if(selMode&&e.currentTarget.id==='alist'){const r=e.target.closest('.it');if(r){const k=r.dataset.r;if(picked.has(k))picked.delete(k);else picked.add(k);renderAgenda();updSel()}return}
   const ck=e.target.closest('[data-ck]');if(ck){const o=getO(ck.dataset.ck);if(o){toggleDone(o);if(!cfg.tipSeen){cfg.tipSeen=true;saveCfg()}render();if(selId===o.oid)openCard(o.oid,false)}return}
   const b=e.target.closest('[data-o]');if(b){const o=getO(b.dataset.o);if(o)openCard(o.oid,hasLoc(o));return}
   if(e.target.closest('#demo'))demo();
@@ -1023,7 +1040,7 @@ function listClick(e){
 $('#alist').addEventListener('click',listClick);$('#dlist').addEventListener('click',listClick);
 function swipeList(list){
   let x0=0,y0=0,dx=0,row=null,fg=null,horiz=null;
-  list.addEventListener('touchstart',e=>{const r=e.target.closest('.it');if(!r||e.touches.length>1)return;row=r;fg=r.querySelector('.fg');x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;horiz=null;fg.style.transition='none'},{passive:true});
+  list.addEventListener('touchstart',e=>{const r=e.target.closest('.it');if(!r||e.touches.length>1||selMode)return;row=r;fg=r.querySelector('.fg');x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;horiz=null;fg.style.transition='none'},{passive:true});
   list.addEventListener('touchmove',e=>{
     if(!row)return;const t=e.touches[0],mx=t.clientX-x0,my=t.clientY-y0;
     if(horiz===null&&(Math.abs(mx)>8||Math.abs(my)>8)){horiz=Math.abs(mx)>Math.abs(my)*1.2;if(horiz)swiping=true}
@@ -1038,6 +1055,18 @@ function swipeList(list){
   list.addEventListener('touchend',end);list.addEventListener('touchcancel',end);
 }
 swipeList($('#alist'));swipeList($('#dlist'));
+function updSel(){const n=picked.size;$('#selDel').disabled=!n;$('#selDel').textContent=n?`Borrar (${n})`:'Borrar';$('#selAll').textContent=n&&n===$$('#alist .it').length?'Ninguno':'Todos'}
+function setSel(v){selMode=v;picked.clear();$('#foot').hidden=v;$('#selbar').hidden=!v;$('#selB').textContent=v?'Listo':'Seleccionar';if(v){closeCard();if(tab!=='ag')setTab('ag')}renderAgenda();updSel()}
+$('#selB').onclick=()=>setSel(!selMode);
+$('#selX').onclick=()=>setSel(false);
+$('#selAll').onclick=()=>{const all=$$('#alist .it').map(r=>r.dataset.r);if(picked.size===all.length)picked.clear();else all.forEach(k=>picked.add(k));renderAgenda();updSel()};
+$('#selDel').onclick=()=>{
+  const ids=new Set([...picked].map(k=>k.slice(0,k.lastIndexOf('@'))));if(!ids.size)return;
+  const bak={};ids.forEach(id=>{if(ev[id]){bak[id]=ev[id];delete ev[id]}});save();
+  if(dest&&dest.oid&&ids.has(dest.oid.slice(0,dest.oid.lastIndexOf('@'))))clearDest();
+  const n=Object.keys(bak).length;setSel(false);render();
+  msg(`Borré ${n} ${n===1?'evento':'eventos'}`,'Deshacer',()=>{Object.assign(ev,bak);save();render()});
+};
 {
   let x0=null,y0=0;const d=$('#days');
   d.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
