@@ -167,7 +167,7 @@ button:disabled{opacity:.45;cursor:default}
 .bl.on .ic{transform:scale(1.2)}
 .me{width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:24px solid #fff;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7));transform-origin:50% 60%}
 .wp{width:22px;height:22px;background:var(--pk);border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.6)}
-.tmp{width:18px;height:18px;background:#fff;border:3px solid #0b0b0b;transform:rotate(45deg)}
+.tmp{width:22px;height:22px;margin:2px;background:#fff;border:3px solid #0b0b0b;transform:rotate(45deg)}
 .ov{position:absolute;z-index:500;background:var(--pan);border-radius:12px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #gps{top:12px;left:12px;right:72px;max-width:440px;padding:8px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px 12px;align-items:center}
 #arrow{width:44px;height:44px;color:var(--pk);transition:transform .3s}
@@ -181,7 +181,7 @@ button:disabled{opacity:.45;cursor:default}
 .side-b button{background:var(--pan);width:48px;height:48px;padding:0;border-radius:12px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .side-b svg{width:24px;height:24px}
 #msf{top:12px;left:12px;right:72px;max-width:460px;padding:6px;display:grid;gap:6px}
-#gps:not([hidden])~#pickbar~#msf,#pickbar:not([hidden])~#msf{display:none}
+#gps:not([hidden])~#pickbar~#msf{display:none}
 .msr{display:flex;align-items:center;gap:8px;padding-left:10px}
 .msr svg{width:20px;height:20px;flex:none;color:var(--mut)}
 #ms{flex:1;font-size:16px;background:transparent;border:0;color:var(--ink);min-height:44px;padding:0 6px;-webkit-appearance:none;appearance:none;outline:none}
@@ -190,7 +190,11 @@ button:disabled{opacity:.45;cursor:default}
 .sug button{display:grid;gap:1px;justify-items:start}
 .sug b{font-size:15px;font-weight:600}
 .sug small{color:var(--mut);font-size:13px}
-#pickbar{top:12px;left:12px;right:72px;max-width:460px;padding:6px 6px 6px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--pk);color:#14070e;font-weight:600;backdrop-filter:none}
+.tg{display:inline-block;font-size:11px;font-weight:600;color:var(--mut);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-left:4px;vertical-align:2px}
+.tg.ok2{color:#7be3b0;border-color:#2e6b52}
+.sug .more{justify-items:center;color:var(--pk);font-weight:600}
+.pt-hint{font-size:12px;color:var(--mut)}
+#pickbar{bottom:28px;left:12px;right:12px;margin:0 auto;max-width:460px;padding:6px 6px 6px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--pk);color:#14070e;font-weight:600;backdrop-filter:none}
 #pickbar button{background:#14070e;color:var(--ink)}
 .picking #map{cursor:crosshair}
 @media(max-width:799px){.leaflet-control-zoom{display:none}#gps{left:8px;right:68px}}
@@ -743,9 +747,10 @@ function closeCard(){selId=null;calMenu=false;goMenu=false;delMenu=false;$('#car
 function tmpOff(){if(tmpMk){map.removeLayer(tmpMk);tmpMk=null}}
 function placeCard(ll,name,sub){
   selId=null;tmpOff();
-  tmpMk=L.marker(ll,{icon:L.divIcon({className:'blip',html:'<div class="tmp"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map);
+  tmpMk=L.marker(ll,{draggable:true,autoPan:true,icon:L.divIcon({className:'blip',html:'<div class="tmp"></div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map);
+  tmpMk.on('dragend',()=>{const p=tmpMk.getLatLng();window.__lpAt=Date.now();placeCard(p)});
   const c=$('#card');c.dataset.lat=ll.lat;c.dataset.lng=ll.lng;c.dataset.name=name||'';
-  c.innerHTML=`<div class="hd"><span class="tx"><b>${name?esc(name):'Punto marcado'}</b><small id="ptAddr">${sub?esc(sub):ll.lat.toFixed(5)+', '+ll.lng.toFixed(5)}</small></span><button data-a="x" aria-label="Cerrar">✕</button></div>
+  c.innerHTML=`<div class="hd"><span class="tx"><b>${name?esc(name):'Punto marcado'}</b><small id="ptAddr">${sub?esc(sub):ll.lat.toFixed(5)+', '+ll.lng.toFixed(5)}</small><span class="pt-hint">Si no es el punto exacto, arrastra el rombo blanco.</span></span><button data-a="x" aria-label="Cerrar">✕</button></div>
     <div class="acts"><button class="pri" data-a="newpt">Nuevo evento aquí</button><button data-a="gopt">Ir en esta app</button>${IOS?`<a class="btn" href="${amapsUrl(ll.lat,ll.lng)}" target="_blank" rel="noopener">Apple Maps</a>`:''}<a class="btn" href="${gmapsUrl(ll.lat,ll.lng)}" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="${wazeUrl(ll.lat,ll.lng)}" target="_blank" rel="noopener">Waze</a></div>`;
   c.hidden=false;renderMarkers();
   if(name)return;
@@ -954,25 +959,60 @@ $('#fDel').onclick=()=>{
 };
 $('#fClr').onclick=()=>{delete editing.lat;delete editing.lng;delete editing.locGuess;fillLoc()};
 $('#fPick').onclick=()=>{readForm();closeD(dlg);picking=true;document.body.classList.add('picking');$('#pickbar').hidden=false;$('#card').hidden=true;if(innerWidth<800)setTab('map',true)};
-function endPick(reopen){picking=false;document.body.classList.remove('picking');$('#pickbar').hidden=true;if(reopen&&editing)openForm(editing)}
+function endPick(reopen){picking=false;if(editing&&editing.place===undefined)editing.place='';document.body.classList.remove('picking');$('#pickbar').hidden=true;if(reopen&&editing)openForm(editing)}
 $('#pickx').onclick=()=>endPick(true);
+const CL_BOX=[-75.8,-56.1,-66.3,-17.4];
+function normQ(q){
+  let s=' '+q.toLowerCase().replace(/[,;]+/g,' ')+' ';
+  [[/\bavda?\.?\s/g,'avenida '],[/\bav\.\s?/g,'avenida '],[/\bpje\.?\s/g,'pasaje '],[/\bpsje\.?\s/g,'pasaje '],[/\bstgo\b/g,'santiago'],[/\bgral\.?\s/g,'general '],[/\bsta\.?\s/g,'santa '],[/\bsto\.?\s/g,'santo '],
+   [/\b(?:n[°ºo]\.?|nro\.?|num\.?|número|numero)\s*(?=\d)/g,' '],[/#\s*/g,' '],[/\b(?:depto?|dpto|departamento|of|oficina|piso|block|torre)\.?\s*[\w-]+/g,' ']].forEach(([r,v])=>{s=s.replace(r,v)});
+  return s.replace(/\s+/g,' ').trim();
+}
+const qNum=q=>(q.match(/(?:^|\s)(\d{1,5}[a-z]?)(?=\s|$)/i)||[])[1]||'';
+const refPt=()=>me?{lat:me[0],lng:me[1]}:map.getCenter();
+const deac=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function photonFmt(f){
   const p=f.properties||{},st=[p.street,p.housenumber].filter(Boolean).join(' ');
+  const isAddr=!p.name&&!!p.street;
   const name=p.name||st||p.city||'Lugar';
   const sub=[p.name&&st?st:'',p.district||p.locality||'',p.city||'',p.state||''].filter((v,i,a)=>v&&a.indexOf(v)===i&&v!==name).join(', ');
-  return{lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],name,sub};
+  return{lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],name,sub,hn:p.housenumber||'',type:p.type||'',street:p.street||(p.type==='street'?p.name:'')||'',cc:p.countrycode||'',isAddr,src:'p'};
 }
-async function suggest(q){
-  const c=map.getCenter();
-  const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${c.lat.toFixed(4)}&lon=${c.lng.toFixed(4)}`);
-  if(!r.ok)throw 0;const j=await r.json();return(j.features||[]).map(photonFmt);
+async function photon(q){
+  const c=refPt();
+  const u=`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=10&lat=${(+c.lat).toFixed(5)}&lon=${(+c.lng).toFixed(5)}&zoom=12&location_bias_scale=0.3&bbox=${CL_BOX.join(',')}`;
+  const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();
+  return(j.features||[]).map(photonFmt).filter(p=>!p.cc||p.cc.toUpperCase()==='CL');
 }
+async function nominatim(q){
+  const c=refPt(),d=0.35;
+  const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&accept-language=es&countrycodes=cl&q=${encodeURIComponent(q)}&viewbox=${c.lng-d},${+c.lat+d},${+c.lng+d},${c.lat-d}&bounded=0`);
+  if(!r.ok)throw 0;const j=await r.json();
+  return j.map(p=>{const a=p.address||{},st=[a.road||a.pedestrian||'',a.house_number||''].filter(Boolean).join(' ');
+    const name=(p.name&&p.name!==a.road?p.name:'')||st||String(p.display_name).split(',')[0];
+    const sub=[name!==st?st:'',a.suburb||a.city_district||a.neighbourhood||'',a.city||a.town||a.village||'',a.state||''].filter((v,i,arr)=>v&&arr.indexOf(v)===i&&v!==name).join(', ');
+    return{lat:+p.lat,lng:+p.lon,name,sub,hn:a.house_number||'',type:p.addresstype||p.type||'',street:a.road||'',isAddr:!!a.house_number,src:'n'}});
+}
+function rank(list,q){
+  const n=qNum(q),words=deac(q).split(' ').filter(w=>w.length>2&&!/^\d/.test(w)),c=refPt(),out=[];
+  for(const p of list){
+    if(out.some(o=>hav([o.lat,o.lng],[p.lat,p.lng])<35&&(deac(o.name)===deac(p.name)||(o.hn&&o.hn===p.hn)))){continue}
+    const hay=deac(p.name+' '+p.sub+' '+p.street);
+    let sc=words.length?words.filter(w=>hay.includes(w)).length/words.length*3:0;
+    if(n){if(p.hn&&deac(p.hn)===deac(n))sc+=4;else if(p.hn)sc-=1;else if(p.type==='street'||p.type==='road')sc+=.5}
+    const km=hav([+c.lat,+c.lng],[p.lat,p.lng])/1000;sc-=Math.min(3,km/15);
+    p.km=km;p.exact=!!(n&&p.hn&&deac(p.hn)===deac(n));p.approx=!!(n&&!p.exact&&(p.type==='street'||p.type==='road'||!p.hn));
+    p.sc=sc;out.push(p);
+  }
+  return out.sort((a,b)=>b.sc-a.sc).slice(0,6);
+}
+async function suggest(q){const nq=normQ(q);return rank(await photon(nq),nq)}
 async function findPlaces(q,full){
-  let a=[];try{a=await suggest(q)}catch(e){}
-  if(full&&!a.length){try{a=(await geocode(q)).map(p=>{const parts=String(p.display_name).split(',').map(x=>x.trim());return{lat:+p.lat,lng:+p.lon,name:p.name||parts[0],sub:parts.slice(p.name?1:1,4).join(', ')}})}catch(e){}}
-  return a;
+  const nq=normQ(q);
+  const [a,b]=await Promise.all([photon(nq).catch(()=>[]),full?nominatim(nq).catch(()=>[]):Promise.resolve([])]);
+  return rank([...b.filter(p=>p.isAddr),...a,...b.filter(p=>!p.isAddr)],nq);
 }
-const sugHtml=(a,attr)=>a.map((p,i)=>`<li><button type="button" ${attr}="${i}"><b>${esc(p.name)}</b>${p.sub?`<small>${esc(p.sub)}</small>`:''}</button></li>`).join('');
+const sugHtml=(a,attr,more)=>a.map((p,i)=>`<li><button type="button" ${attr}="${i}"><b>${esc(p.name)}${p.exact?' <span class="tg ok2">Número exacto</span>':p.approx?' <span class="tg">Calle, número aprox.</span>':''}</b>${(p.sub||p.km!=null)?`<small>${esc(p.sub)}${p.km!=null&&me?`${p.sub?' · ':''}a ${fmtD(p.km*1000)}`:''}</small>`:''}</button></li>`).join('')+(more?`<li><button type="button" ${more} class="more">Buscar con más precisión</button></li>`:'');
 {
   let t=null,res=[],seq=0;
   const run=async full=>{
@@ -980,14 +1020,16 @@ const sugHtml=(a,attr)=>a.map((p,i)=>`<li><button type="button" ${attr}="${i}"><
     if(q.length<3){$('#msl').innerHTML='';return}
     if(full)$('#msl').innerHTML='<li class="hint" style="margin:6px">Buscando…</li>';
     const a=await findPlaces(q,full);if(my!==seq)return;res=a;
-    $('#msl').innerHTML=a.length?sugHtml(a,'data-m'):(full?'<li class="hint" style="margin:6px">No encontré ese lugar. Prueba agregando la comuna.</li>':'');
+    $('#msl').innerHTML=a.length?sugHtml(a,'data-m',full?'':'data-more'):(full?'<li class="hint" style="margin:6px">No encontré ese lugar. Prueba agregando la comuna, por ejemplo "Los Leones 123 Providencia".</li>':'<li><button type="button" data-more class="more">Buscar con más precisión</button></li>');
   };
   $('#ms').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>run(false),350)});
   $('#msf').addEventListener('submit',e=>{e.preventDefault();clearTimeout(t);run(true)});
   $('#msl').addEventListener('click',e=>{
+    if(e.target.closest('[data-more]')){run(true);return}
     const b=e.target.closest('[data-m]');if(!b)return;const p=res[+b.dataset.m];if(!p)return;
     $('#msl').innerHTML='';$('#ms').value=p.name;$('#ms').blur();
-    map.flyTo([p.lat,p.lng],17,{duration:.7});placeCard(L.latLng(p.lat,p.lng),p.name,p.sub);
+    if(picking&&editing){editing.lat=+p.lat.toFixed(6);editing.lng=+p.lng.toFixed(6);editing.locGuess=[p.name,p.sub].filter(Boolean).join(', ').slice(0,90);if(!$('#fPlace').value.trim())editing.place=p.name.slice(0,60);endPick(true);return}
+    map.flyTo([p.lat,p.lng],18,{duration:.7});placeCard(L.latLng(p.lat,p.lng),p.name,p.sub);
   });
   $('#ms').addEventListener('search',()=>{if(!$('#ms').value)$('#msl').innerHTML=''});
 }
