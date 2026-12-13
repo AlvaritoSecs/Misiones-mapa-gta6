@@ -180,6 +180,16 @@ button:disabled{opacity:.45;cursor:default}
 .side-b{position:absolute;z-index:500;top:12px;right:12px;display:grid;gap:8px}
 .side-b button{background:var(--pan);width:48px;height:48px;padding:0;border-radius:12px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .side-b svg{width:24px;height:24px}
+#msf{top:12px;left:12px;right:72px;max-width:460px;padding:6px;display:grid;gap:6px}
+#gps:not([hidden])~#pickbar~#msf,#pickbar:not([hidden])~#msf{display:none}
+.msr{display:flex;align-items:center;gap:8px;padding-left:10px}
+.msr svg{width:20px;height:20px;flex:none;color:var(--mut)}
+#ms{flex:1;font-size:16px;background:transparent;border:0;color:var(--ink);min-height:44px;padding:0 6px;-webkit-appearance:none;appearance:none;outline:none}
+.sug{max-height:min(320px,50vh);overflow-y:auto;margin:0}
+.sug:empty{display:none}
+.sug button{display:grid;gap:1px;justify-items:start}
+.sug b{font-size:15px;font-weight:600}
+.sug small{color:var(--mut);font-size:13px}
 #pickbar{top:12px;left:12px;right:72px;max-width:460px;padding:6px 6px 6px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--pk);color:#14070e;font-weight:600;backdrop-filter:none}
 #pickbar button{background:#14070e;color:var(--ink)}
 .picking #map{cursor:crosshair}
@@ -197,6 +207,7 @@ button:disabled{opacity:.45;cursor:default}
     <button id="layB" aria-label="Cambiar capa del mapa" title="Capa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/></svg></button>
   </div>
   <div id="pickbar" class="ov" hidden><span>Toca el mapa para marcar el lugar</span><button id="pickx">Cancelar</button></div>
+  <form id="msf" class="ov" autocomplete="off" role="search"><div class="msr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="ms" type="search" enterkeyhint="search" placeholder="Buscar dirección o lugar" aria-label="Buscar dirección o lugar en el mapa"></div><ul id="msl" class="res sug"></ul></form>
 </div>
 </div>
 
@@ -685,7 +696,7 @@ $('#qaf').addEventListener('submit',e=>{
 $('#qp').addEventListener('click',e=>{if(e.target.closest('#qMore')){const d=quickData();if(d){$('#qa').value='';$('#qp').hidden=true;openForm(null,d)}}});
 async function autoLocate(id){
   const e=ev[id];if(!e||!e.place)return;
-  try{const j=await geocode(e.place);if(j[0]&&ev[id]&&!hasLoc(ev[id])){ev[id].lat=+(+j[0].lat).toFixed(6);ev[id].lng=+(+j[0].lon).toFixed(6);ev[id].locGuess=String(j[0].display_name||'').split(',').slice(0,3).join(',');save();render();if(selId&&selId.startsWith(id+'@'))openCard(selId,false)}}catch(x){}
+  try{const a=await findPlaces(e.place,true);if(a[0]&&ev[id]&&!hasLoc(ev[id])){ev[id].lat=+a[0].lat.toFixed(6);ev[id].lng=+a[0].lng.toFixed(6);ev[id].locGuess=[a[0].name,a[0].sub].filter(Boolean).join(', ').slice(0,90);save();render();if(selId&&selId.startsWith(id+'@'))openCard(selId,false)}}catch(x){}
 }
 
 /* ================= tarjeta ================= */
@@ -730,13 +741,14 @@ function closeCard(){selId=null;calMenu=false;goMenu=false;delMenu=false;$('#car
   c.addEventListener('touchend',()=>{if(y0==null)return;c.style.transition='transform .2s';c.style.transform='';if(dy>70){tmpOff();closeCard()}y0=null});
 }
 function tmpOff(){if(tmpMk){map.removeLayer(tmpMk);tmpMk=null}}
-function placeCard(ll){
+function placeCard(ll,name,sub){
   selId=null;tmpOff();
   tmpMk=L.marker(ll,{icon:L.divIcon({className:'blip',html:'<div class="tmp"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map);
-  const c=$('#card');c.dataset.lat=ll.lat;c.dataset.lng=ll.lng;c.dataset.name='';
-  c.innerHTML=`<div class="hd"><span class="tx"><b>Punto marcado</b><small id="ptAddr">${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}</small></span><button data-a="x" aria-label="Cerrar">✕</button></div>
+  const c=$('#card');c.dataset.lat=ll.lat;c.dataset.lng=ll.lng;c.dataset.name=name||'';
+  c.innerHTML=`<div class="hd"><span class="tx"><b>${name?esc(name):'Punto marcado'}</b><small id="ptAddr">${sub?esc(sub):ll.lat.toFixed(5)+', '+ll.lng.toFixed(5)}</small></span><button data-a="x" aria-label="Cerrar">✕</button></div>
     <div class="acts"><button class="pri" data-a="newpt">Nuevo evento aquí</button><button data-a="gopt">Ir en esta app</button>${IOS?`<a class="btn" href="${amapsUrl(ll.lat,ll.lng)}" target="_blank" rel="noopener">Apple Maps</a>`:''}<a class="btn" href="${gmapsUrl(ll.lat,ll.lng)}" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="${wazeUrl(ll.lat,ll.lng)}" target="_blank" rel="noopener">Waze</a></div>`;
   c.hidden=false;renderMarkers();
+  if(name)return;
   fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=es&lat=${ll.lat}&lon=${ll.lng}`).then(r=>r.json()).then(j=>{const a=$('#ptAddr');if(a&&j&&j.display_name&&c.dataset.lat==String(ll.lat)){a.textContent=j.display_name.split(',').slice(0,3).join(',');c.dataset.name=(j.name||j.display_name.split(',')[0]||'').slice(0,60)}}).catch(()=>{});
 }
 async function geocode(q){
@@ -944,14 +956,63 @@ $('#fClr').onclick=()=>{delete editing.lat;delete editing.lng;delete editing.loc
 $('#fPick').onclick=()=>{readForm();closeD(dlg);picking=true;document.body.classList.add('picking');$('#pickbar').hidden=false;$('#card').hidden=true;if(innerWidth<800)setTab('map',true)};
 function endPick(reopen){picking=false;document.body.classList.remove('picking');$('#pickbar').hidden=true;if(reopen&&editing)openForm(editing)}
 $('#pickx').onclick=()=>endPick(true);
+function photonFmt(f){
+  const p=f.properties||{},st=[p.street,p.housenumber].filter(Boolean).join(' ');
+  const name=p.name||st||p.city||'Lugar';
+  const sub=[p.name&&st?st:'',p.district||p.locality||'',p.city||'',p.state||''].filter((v,i,a)=>v&&a.indexOf(v)===i&&v!==name).join(', ');
+  return{lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],name,sub};
+}
+async function suggest(q){
+  const c=map.getCenter();
+  const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${c.lat.toFixed(4)}&lon=${c.lng.toFixed(4)}`);
+  if(!r.ok)throw 0;const j=await r.json();return(j.features||[]).map(photonFmt);
+}
+async function findPlaces(q,full){
+  let a=[];try{a=await suggest(q)}catch(e){}
+  if(full&&!a.length){try{a=(await geocode(q)).map(p=>{const parts=String(p.display_name).split(',').map(x=>x.trim());return{lat:+p.lat,lng:+p.lon,name:p.name||parts[0],sub:parts.slice(p.name?1:1,4).join(', ')}})}catch(e){}}
+  return a;
+}
+const sugHtml=(a,attr)=>a.map((p,i)=>`<li><button type="button" ${attr}="${i}"><b>${esc(p.name)}</b>${p.sub?`<small>${esc(p.sub)}</small>`:''}</button></li>`).join('');
+{
+  let t=null,res=[],seq=0;
+  const run=async full=>{
+    const q=$('#ms').value.trim(),my=++seq;
+    if(q.length<3){$('#msl').innerHTML='';return}
+    if(full)$('#msl').innerHTML='<li class="hint" style="margin:6px">Buscando…</li>';
+    const a=await findPlaces(q,full);if(my!==seq)return;res=a;
+    $('#msl').innerHTML=a.length?sugHtml(a,'data-m'):(full?'<li class="hint" style="margin:6px">No encontré ese lugar. Prueba agregando la comuna.</li>':'');
+  };
+  $('#ms').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>run(false),350)});
+  $('#msf').addEventListener('submit',e=>{e.preventDefault();clearTimeout(t);run(true)});
+  $('#msl').addEventListener('click',e=>{
+    const b=e.target.closest('[data-m]');if(!b)return;const p=res[+b.dataset.m];if(!p)return;
+    $('#msl').innerHTML='';$('#ms').value=p.name;$('#ms').blur();
+    map.flyTo([p.lat,p.lng],17,{duration:.7});placeCard(L.latLng(p.lat,p.lng),p.name,p.sub);
+  });
+  $('#ms').addEventListener('search',()=>{if(!$('#ms').value)$('#msl').innerHTML=''});
+}
+let fSug=[];
+const showFormSug=a=>{fSug=a;$('#fRes').innerHTML=a.length?sugHtml(a,'data-s'):''};
+{
+  let t=null,seq=0;
+  $('#fPlace').addEventListener('input',()=>{
+    clearTimeout(t);const q=$('#fPlace').value.trim();
+    if(q.length<3){$('#fRes').innerHTML='';return}
+    t=setTimeout(async()=>{const my=++seq;let a=[];try{a=await suggest(q)}catch(e){}if(my!==seq||!editing)return;showFormSug(a)},350);
+  });
+  $('#fRes').addEventListener('click',e=>{
+    const b=e.target.closest('[data-s]');if(!b||!editing)return;const p=fSug[+b.dataset.s];if(!p)return;
+    editing.lat=+p.lat.toFixed(6);editing.lng=+p.lng.toFixed(6);editing.locGuess=[p.name,p.sub].filter(Boolean).join(', ').slice(0,90);
+    $('#fPlace').value=p.name.slice(0,60);$('#fRes').innerHTML='';fillLoc();
+  });
+}
+$('#fRes').classList.add('sug');
 $('#fFind').onclick=async()=>{
   const q=$('#fPlace').value.trim();if(!q){$('#fPlace').focus();return}
   $('#fRes').innerHTML='<li class="hint">Buscando…</li>';
-  try{
-    const j=await geocode(q);
-    $('#fRes').innerHTML=j.length?j.map((p,i)=>`<li><button type="button" data-i="${i}">${esc(p.display_name)}</button></li>`).join(''):'<li class="hint">Sin resultados. Prueba agregando la comuna, o usa "Elegir en el mapa".</li>';
-    $('#fRes').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const p=j[+b.dataset.i];editing.lat=+(+p.lat).toFixed(6);editing.lng=+(+p.lon).toFixed(6);editing.locGuess=String(p.display_name).split(',').slice(0,3).join(',');$('#fRes').innerHTML='';fillLoc()};
-  }catch(e){$('#fRes').innerHTML='<li class="hint">No se pudo buscar ahora. Usa "Elegir en el mapa".</li>'}
+  const a=await findPlaces(q,true);
+  $('#fRes').innerHTML=a.length?'':'<li class="hint">Sin resultados. Prueba agregando la comuna, o usa "Elegir en el mapa".</li>';
+  if(a.length)showFormSug(a);
 };
 
 /* ================= ajustes y datos ================= */
